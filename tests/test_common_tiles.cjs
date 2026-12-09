@@ -89,8 +89,8 @@ test('switch and button helpers use their own supported services', () => {
 });
 test('timers expose start/pause/cancel and calculate remaining time', async () => {
   const { api, hass, panel, calls } = setup(); const p = panel('timer', 'timer.oven');
-  assert.deepEqual([...p.shadowRoot.querySelectorAll('button')].map((b) => b.textContent), ['Restart','Pause','Cancel','More information']);
-  await [...p.shadowRoot.querySelectorAll('button')].find((b) => b.textContent === 'Pause').onclick();
+  assert.deepEqual([...p.shadowRoot.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')), ['Restart','Pause','Cancel','More information']);
+  await [...p.shadowRoot.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Pause').onclick();
   assert.equal(calls[0].service, 'pause');
   const now = Date.now(); hass.states['timer.oven'].attributes.finishes_at = new Date(now + 61000).toISOString();
   assert.equal(api.remaining(hass.states['timer.oven'], now), '00:01:01');
@@ -119,7 +119,7 @@ test('View Only and Ask First apply to linked range controls', async () => {
   const { window, panel, calls } = setup();
   window.hemmaTap = { modeOf: (id) => id === 'sensor.oven' ? 'view' : 'normal' };
   const p = panel('smart_range', 'sensor.oven', { power_entity: 'switch.power' });
-  assert.equal([...p.shadowRoot.querySelectorAll('button')].find((b) => b.textContent.includes('Oven power')).disabled, true);
+  assert.equal([...p.shadowRoot.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || '').includes('Oven power')).disabled, true);
   await p._send('switch.power', 'toggle'); assert.equal(calls.length, 0);
   let asks = 0; window.hemmaTap = { modeOf: () => 'ask', async ask() { asks++; return false; } };
   await p._send('switch.power', 'toggle'); assert.equal(asks, 1); assert.equal(calls.length, 0);
@@ -135,4 +135,15 @@ test('a button that has never been pressed can still be activated', async () => 
   assert.equal(api.command(hass, 'button.run', 'run').service, 'press');
   const p = panel('action_button', 'button.run'); assert.equal(p.shadowRoot.querySelector('button').disabled, false);
   await p.shadowRoot.querySelector('button').onclick(); assert.equal(calls.length, 1);
+});
+
+test('icon actions keep accessible names and tooltips', () => {
+  const { panel } = setup();
+  for (const [kind, id] of [['timer','timer.oven'], ['toggle','switch.power'], ['action_button','button.run'], ['number_slider','number.temperature']]) {
+    const p = panel(kind, id);
+    for (const button of p.shadowRoot.querySelectorAll('button')) {
+      assert.ok(button.getAttribute('aria-label')); assert.equal(button.title, button.getAttribute('aria-label'));
+      assert.ok(button.querySelector('ha-icon,.glyph'));
+    }
+  }
 });

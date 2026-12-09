@@ -4343,7 +4343,6 @@ const plantWord = (ent, V, states) => {
 };
 
 const mediaWord = (ent) => {
-  if (window.hemmaCommonTiles && window.hemmaCommonTiles.kinds.includes(kind)) return window.hemmaCommonTiles.state(hass || { states }, kind, ent.entity_id, V).text;
   const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1).replace(/_/g, " ") : "");
   const state = String(ent.state || "").toLowerCase();
   if (state !== "playing") return state ? _studioL("component.media_player.entity_component._.state." + state, cap(state)) : _studioL("component.media_player.entity_component._.state.off", "Off");
@@ -4829,6 +4828,7 @@ const NP_ACCENT = {
 const tileStateWord = (kind, tile, ent, states, hass) => {
   const V = (tile && tile.variables) || {};
   if (!ent) return tile && tile.entity ? "—" : _sx("Not set");
+  if (window.hemmaCommonTiles && window.hemmaCommonTiles.kinds.includes(kind)) return window.hemmaCommonTiles.state(hass || { states }, kind, ent.entity_id, V).text;
   const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1).replace(/_/g, " ") : "");
   if (kind === "lock" || kind === "lock_group") {
     const n = lockOpenDoors(V, ent, states);

@@ -60,7 +60,49 @@
   }
   window.hemmaCommonTiles = { kinds: KINDS, icons: ICONS, state, command, remaining };
 
-  const CSS = `:host{display:block;color:var(--primary-text-color,#fff);font:15px system-ui;padding:24px 20px;box-sizing:border-box;max-height:85dvh;overflow:auto}h2{font-size:23px;margin:0 0 8px}p{margin:6px 0 18px;opacity:.75}.body{display:grid;gap:14px}label{display:grid;gap:8px;font-weight:600}select,input,button{font:inherit;color:inherit;box-sizing:border-box;border-radius:13px;border:1px solid var(--divider-color,#8886);padding:12px;background:var(--card-background-color,#343436);min-height:44px;width:100%}select{appearance:none;-webkit-appearance:none;padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%239ba5aa' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:16px 16px;background-position:right 14px center}select option{color:var(--primary-text-color,#fff);background:var(--card-background-color,#343436)}input[type=range]{accent-color:var(--primary-color,#00c3d0);padding:0;min-height:36px}button{cursor:pointer;font-weight:600}button:disabled,input:disabled,select:disabled{opacity:.5;cursor:default}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0;flex:1}.read{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--divider-color,#7774);padding:10px 0}.read span:last-child{text-align:right}.error{color:var(--error-color,#ff6961);min-height:20px;font-size:13px;margin:16px 0 0}.hint{font-size:13px}hemma-camera-panel{display:block;max-height:340px;overflow:auto}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary-color,#00c3d0);outline-offset:2px}`;
+  const CSS = `
+    :host { position:relative; display:block; box-sizing:border-box; max-height:85dvh; overflow:auto;
+      padding:30px 22px 24px; color:var(--hv-pi, var(--primary-text-color,#fff));
+      font:15px var(--hemma-font,-apple-system,system-ui,sans-serif); --accent:var(--hemma-color-teal,#00C3D0); }
+    .hero { display:flex; flex-direction:column; align-items:center; text-align:center; margin:0 0 26px; }
+    .hero h2 { font-size:24px; line-height:1.2; font-weight:600; letter-spacing:-.5px; margin:18px 0 7px; }
+    .summary { font-size:16px; line-height:1.35; color:inherit; opacity:.72; margin:0; }
+    .hero .orb { flex:none; display:grid; place-items:center; width:88px; height:88px; border-radius:50%;
+      background:rgba(var(--hv-pk,255,255,255),.10); color:var(--accent); box-shadow:inset 0 .5px 0 rgba(255,255,255,.12); }
+    .orb .glyph { width:42px; height:42px; } .hero .hero-control { width:112px; height:112px; }
+    .hero-control .glyph { width:44px; height:44px; } .hero-control.on { background:var(--accent); color:#fff; }
+    .glyph { display:block; flex:none; width:24px; height:24px; background:currentColor;
+      -webkit-mask:var(--i) center/contain no-repeat; mask:var(--i) center/contain no-repeat; }
+    ha-icon { --mdc-icon-size:24px; display:flex; } .orb ha-icon { --mdc-icon-size:42px; }
+    .body { display:grid; gap:16px; } label { display:grid; gap:9px; font-size:13px; font-weight:500; }
+    select,input,button { font:inherit; color:inherit; box-sizing:border-box; border:0; outline-offset:3px; }
+    select,input[type=number] { width:100%; min-height:48px; border-radius:16px; padding:12px 15px;
+      background:rgba(var(--hv-pk,255,255,255),.10); box-shadow:inset 0 .5px 0 rgba(255,255,255,.12); }
+    select { appearance:none; -webkit-appearance:none; font-size:16px; padding-right:44px;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%239ba5aa' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat; background-size:16px 16px; background-position:right 14px center; }
+    select option { color:var(--primary-text-color,#fff); background:var(--card-background-color,#343436); }
+    input[type=range] { width:100%; height:44px; accent-color:var(--accent); background:none; padding:0; margin:0; }
+    input[type=number] { font-size:21px; font-weight:500; text-align:center; appearance:textfield; }
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; }
+    button { cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent; transition:background-color .2s ease,transform .2s ease; }
+    button:active:not(:disabled) { transform:scale(.95); } button:disabled,input:disabled,select:disabled { opacity:.35; cursor:default; }
+    .icon-action { flex:none; display:grid; place-items:center; width:52px; height:52px; min-height:44px;
+      border-radius:50%; color:inherit; background:rgba(var(--hv-pk,255,255,255),.12);
+      box-shadow:inset 0 .5px 0 rgba(255,255,255,.16); }
+    .icon-action.primary,.icon-action.on { background:var(--accent); color:#fff; }
+    .row { display:flex; justify-content:center; align-items:center; gap:18px; } .value-row { gap:12px; }
+    .value-row input { flex:1; min-width:0; } .value-row .icon-action { width:48px; height:48px; }
+    .read,.setting { display:flex; align-items:center; justify-content:space-between; gap:16px;
+      min-height:52px; padding:0 4px; } .read-label { color:inherit; opacity:.65; font-size:13px; }
+    .read-value { text-align:right; font-size:17px; font-weight:500; } .setting-title { font-size:15px; }
+    .more { position:absolute; right:14px; top:14px; width:36px; height:36px; min-height:36px; color:inherit; opacity:.65; background:none; box-shadow:none; }
+    .more .glyph { width:22px; height:22px; } .error { color:var(--error-color,#ff6961); min-height:0; font-size:13px; margin:16px 0 0; text-align:center; }
+    .error:empty { display:none; } .hint { font-size:13px; opacity:.65; line-height:1.5; margin:0; }
+    hemma-camera-panel { display:block; max-height:340px; overflow:auto; border-radius:22px; }
+    button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--accent); }
+    @media (prefers-reduced-motion:reduce) { button { transition:none; } }
+  `;
   class HemmaCommonPanel extends HTMLElement {
     constructor() { super(); this.attachShadow({ mode: 'open' }); }
     setConfig(config) { this._config = config || {}; this._render(); }
@@ -70,6 +112,20 @@
     getCardSize() { return 5; }
     _el(tag, text, parent = this._body) { const el = document.createElement(tag); if (text != null) el.textContent = text; if (parent) parent.appendChild(el); return el; }
     _st(id) { return (this._hass.states || {})[id]; }
+    _icon(name, parent) {
+      if (window.hemmaIconUrl) {
+        const icon = this._el('span', null, parent); icon.className = 'glyph'; icon.setAttribute('aria-hidden', 'true');
+        icon.style.setProperty('--i', "url('" + window.hemmaIconUrl(name) + "')"); return icon;
+      }
+      const icon = this._el('ha-icon', null, parent);
+      icon.setAttribute('icon', name.includes(':') ? name : ({ power_on:'mdi:power', play:'mdi:play', pause:'mdi:pause', close:'mdi:close', refresh:'mdi:restart', stove:'mdi:stove', clock:'mdi:timer-outline', doorbell:'mdi:doorbell-video', plug:'mdi:power-plug', status:'mdi:gauge' })[name] || 'mdi:circle-outline');
+      icon.setAttribute('aria-hidden', 'true'); return icon;
+    }
+    _decorateButton(button, text, icon) {
+      button.replaceChildren(); button.title = text; button.setAttribute('aria-label', text);
+      this._icon(icon, button); return button;
+    }
+
     _summary() {
       if (!this._hass || !this._config) return;
       const out = this.shadowRoot.querySelector('.summary');
@@ -99,8 +155,8 @@
     _read(id, label) {
       if (!id) return;
       const row = this._el('div'); row.className = 'read';
-      this._el('span', label || ((this._st(id) || {}).attributes || {}).friendly_name || id, row);
-      this._el('span', format(this._hass, this._st(id)), row);
+      this._el('span', label || ((this._st(id) || {}).attributes || {}).friendly_name || id, row).className = 'read-label';
+      this._el('span', format(this._hass, this._st(id)), row).className = 'read-value';
     }
     _select(id, label) {
       if (!id) return;
@@ -118,39 +174,53 @@
       const st = this._st(id), a = (st && st.attributes) || {}, wrap = this._el('label', (label || a.friendly_name || 'Value') + (a.unit_of_measurement ? ' (' + a.unit_of_measurement + ')' : ''));
       if (!available(st) || !Number.isFinite(Number(a.min)) || !Number.isFinite(Number(a.max))) { this._el('span', 'Numeric control unavailable', wrap); return; }
       const slider = this._el('input', null, wrap); slider.type = 'range'; slider.min = a.min; slider.max = a.max; slider.step = Number(a.step) > 0 ? a.step : 'any'; slider.value = st.state; slider.setAttribute('aria-label', label || a.friendly_name || 'Value');
-      const row = this._el('div', null, wrap); row.className = 'row';
+      const row = this._el('div', null, wrap); row.className = 'row value-row';
       const number = this._el('input', null, row); number.type = 'number'; number.min = slider.min; number.max = slider.max; number.step = slider.step; number.value = st.state; number.setAttribute('aria-label', 'Exact ' + (label || a.friendly_name || 'value'));
-      const apply = this._el('button', 'Apply', row); apply.type = 'button';
+      const apply = this._el('button', null, row); apply.type = 'button'; apply.className = 'icon-action primary';
+      this._decorateButton(apply, 'Apply target value', 'mdi:check');
       slider.disabled = number.disabled = apply.disabled = this._mode(id) === 'view' || !(((this._hass.services || {})[domain(id)] || {}).set_value);
       slider.oninput = () => number.value = slider.value;
       slider.onchange = () => this._send(id, 'number', slider.value);
       apply.onclick = () => this._send(id, 'number', number.value);
     }
     _button(id, action, text, parent = this._body) {
-      const b = this._el('button', text, parent); b.type = 'button';
+      const b = this._el('button', null, parent); b.type = 'button'; b.className = 'icon-action';
+      this._decorateButton(b, text, ({ run:'play', toggle:'power_on', start:text === 'Restart' ? 'refresh' : 'play', pause:'pause', cancel:'close' })[action] || 'play');
+      b.classList.toggle('on', action === 'toggle' && (this._st(id) || {}).state === 'on');
       try { command(this._hass, id, action); if (this._mode(id) === 'view') b.disabled = true; } catch (_) { b.disabled = true; }
       b.onclick = () => this._send(id, action); return b;
     }
-    _toggle(id, label) { if (id) this._button(id, 'toggle', (label ? label + ' · ' : '') + ((this._st(id) || {}).state === 'on' ? 'Turn off' : 'Turn on')); }
+    _toggle(id, label) {
+      if (!id) return;
+      const row = this._el('div'); row.className = 'setting';
+      this._el('span', label || ((this._st(id) || {}).attributes || {}).friendly_name || 'Power', row).className = 'setting-title';
+      this._button(id, 'toggle', ((this._st(id) || {}).state === 'on' ? 'Turn off ' : 'Turn on ') + (label || 'power'), row);
+    }
     _render() {
       if (!this._hass || !this._config) return;
       const c = this._config, st = this._st(c.entity), a = (st && st.attributes) || {};
       this.shadowRoot.replaceChildren();
       this._el('style', CSS, this.shadowRoot);
-      this._el('h2', c.name || a.friendly_name || 'Control', this.shadowRoot);
-      const summary = this._el('p', '', this.shadowRoot); summary.className = 'summary';
+      const hero = this._el('div', null, this.shadowRoot); hero.className = 'hero';
+      this.style.setProperty('--accent', c.kind === 'smart_range' ? 'var(--hemma-color-orange,#FF9230)' : 'var(--hemma-color-teal,#00C3D0)');
+      const primary = c.kind === 'toggle' ? this._button(c.entity, 'toggle', st && st.state === 'on' ? 'Turn off' : 'Turn on', hero)
+        : c.kind === 'action_button' ? this._button(c.entity, 'run', 'Run ' + (c.name || a.friendly_name || 'action'), hero) : this._el('div', null, hero);
+      primary.classList.add('orb');
+      if (['toggle','action_button'].includes(c.kind)) primary.classList.add('hero-control');
+      else this._icon(c.icon || ICONS[c.kind] || 'status', primary);
+      this._el('h2', c.name || a.friendly_name || 'Control', hero);
+      const summary = this._el('p', '', hero); summary.className = 'summary';
       this._body = this._el('div', null, this.shadowRoot); this._body.className = 'body';
       if (c.kind === 'dropdown') this._select(c.entity);
       else if (c.kind === 'number_slider') this._number(c.entity);
-      else if (c.kind === 'toggle') this._toggle(c.entity);
-      else if (c.kind === 'action_button') this._button(c.entity, 'run', 'Run ' + (c.name || a.friendly_name || 'action'));
+      else if (c.kind === 'toggle' || c.kind === 'action_button') { /* The hero is the primary control. */ }
       else if (c.kind === 'timer') {
         const row = this._el('div'); row.className = 'row';
         this._button(c.entity, 'start', st && st.state === 'paused' ? 'Resume' : st && st.state === 'active' ? 'Restart' : 'Start', row);
         if (st && st.state === 'active') this._button(c.entity, 'pause', 'Pause', row);
         if (st && st.state !== 'idle') this._button(c.entity, 'cancel', 'Cancel', row);
       } else if (c.kind === 'smart_range') {
-        this._read(c.entity, 'Oven status'); this._read(c.temperature_entity, 'Current temperature'); this._read(c.remaining_entity, 'Time remaining'); this._read(c.door_entity, 'Oven door');
+        this._read(c.temperature_entity, 'Current temperature'); this._read(c.remaining_entity, 'Time remaining'); this._read(c.door_entity, 'Oven door');
         for (const id of c.burner_entities || []) this._read(id);
         this._select(c.mode_entity, 'Cooking mode'); this._number(c.target_entity, 'Target temperature'); this._toggle(c.power_entity, 'Oven power');
         if (!c.mode_entity && !c.target_entity && !c.power_entity) this._el('p', 'Choose any control entities your range exposes in this tile’s settings.').className = 'hint';
@@ -158,8 +228,8 @@
         const camera = c.camera_entity || (domain(c.entity) === 'camera' ? c.entity : null);
         if (camera && customElements.get('hemma-camera-panel')) { const el = this._el('hemma-camera-panel'); el.setConfig({ entity: camera, cameras: [camera] }); el.hass = this._hass; }
         this._read(c.ring_entity || (domain(c.entity) !== 'camera' ? c.entity : null), 'Doorbell'); this._read(c.motion_entity, 'Motion'); this._toggle(c.chime_entity, 'Chime');
-      } else this._read(c.entity, 'State');
-      const info = this._el('button', 'More information'); info.type = 'button'; info.disabled = this._mode(c.entity) === 'view'; info.onclick = () => this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: c.entity }, bubbles: true, composed: true }));
+      }
+      const info = this._el('button', null); info.type = 'button'; info.className = 'icon-action more'; this._decorateButton(info, 'More information', 'mdi:information-outline'); info.disabled = this._mode(c.entity) === 'view'; info.onclick = () => this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: c.entity }, bubbles: true, composed: true }));
       const error = this._el('p', '', this.shadowRoot); error.className = 'error'; error.setAttribute('role', 'status');
       this._summary();
     }
