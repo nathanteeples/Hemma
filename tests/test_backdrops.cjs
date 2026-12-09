@@ -13,7 +13,7 @@ function setup() {
     matchMedia: () => ({ matches: false }), addEventListener() {}, dispatchEvent() {}, innerWidth: 1200, innerHeight: 900,
     _hemmaHV: { set(...args) { hvCalls.push(args); }, albumBg: () => [11, 22, 33] },
   };
-  const context = vm.createContext({ window, Map, Event: class {}, redrawForScheme() {}, TINT: { gray: '97a9ae', blue: '93a7c2' }, DEEP: { gray: '5d6a6e', blue: '59697c' }, NIGHTS: { gray: '49575c', blue: '44556d' }, NIGHT: '49575c',
+  const context = vm.createContext({ window, Map, setTimeout() {}, Event: class {}, redrawForScheme() {}, TINT: { gray: '97a9ae', blue: '93a7c2' }, DEEP: { gray: '5d6a6e', blue: '59697c' }, NIGHTS: { gray: '49575c', blue: '44556d' }, NIGHT: '49575c',
     palGet(name, mode) { paletteCalls.push([name, mode]); return name ? palette : null; }, palDerive: () => palette,
   });
   vm.runInContext(helper, context);

@@ -1234,6 +1234,8 @@ window.hemmaMenuGlass = {
     return { mode: mode, color: solid, image: image };
   };
   window.addEventListener('hemma-dyn-tick', function () { if (backdropUsed) redrawForScheme(); });
+  // Glass cards can render their photo fallback before shared scripts finish loading.
+  setTimeout(redrawForScheme, 0);
   // A card that drew before this script arrived left its style here; nothing else would apply it until that card drew again.
   if (window._hemmaHVPending) { try { window._hemmaHV.set.apply(window._hemmaHV, window._hemmaHVPending); } catch (e) {} window._hemmaHVPending = null; }
 })();
