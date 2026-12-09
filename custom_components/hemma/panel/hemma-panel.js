@@ -17404,7 +17404,7 @@ class HemmaPanel extends HTMLElement {
       .hip-box{position:relative;background:var(--card-background-color,#262628);border-radius:24px;padding:22px;width:min(520px,100%);max-height:85dvh;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;box-shadow:0 16px 60px #0006}
       .hip-box h3{margin:0;font-size:20px}.hip-tabs{display:flex;gap:6px}.hip-box button,.hip-search{font:inherit;color:inherit;border:1px solid var(--divider-color,#7775);border-radius:10px;background:transparent;padding:10px;cursor:pointer}.hip-tabs button{flex:1}.hip-tabs button[aria-selected=true],.hip-grid button.on{background:var(--primary-color,#0088ff);color:white}
       .hip-search{box-sizing:border-box;width:100%;cursor:text;flex:none}.hip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:7px;overflow:auto;min-height:110px;max-height:42dvh;padding:2px;touch-action:pan-y}.hip-grid button{height:52px;display:grid;place-items:center;padding:8px}.hip-grid i{display:block;width:26px;height:26px;background:currentColor;mask:var(--i) center/contain no-repeat;-webkit-mask:var(--i) center/contain no-repeat}.hip-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hip-foot .hip-cancel{margin-left:auto}.hip-status{margin:0;font-size:12px;min-height:16px;opacity:.8}.hip-more{grid-column:1/-1}.hip-help{margin:0;font-size:12px;opacity:.75}.hip-box button:focus-visible,.hip-search:focus-visible{outline:2px solid var(--primary-color,#0088ff);outline-offset:2px}
-    </style><div class="hip-scrim"></div><div class="hip-box" role="dialog" aria-modal="true" aria-label="Choose icon"><h3></h3><div class="hip-tabs" role="tablist"><button type="button" role="tab" data-source="hemma">Hemma</button><button type="button" role="tab" data-source="ha">Home Assistant</button><button type="button" role="tab" data-source="custom">Custom</button></div><input class="hip-search" type="search" placeholder="Search icons" aria-label="Search icons"><div class="hip-grid"></div><p class="hip-status" role="status"></p><p class="hip-help">SVG, PNG, JPEG or WebP, up to 2 MB. Transparent images work best. Uploaded icons use the tile’s color.</p><div class="hip-foot"><button type="button" class="hip-default">Automatic</button><button type="button" class="hip-upload">Upload icon</button><button type="button" class="hip-cancel">Cancel</button></div><input class="hip-file" type="file" accept=".svg,.png,.jpg,.jpeg,.webp" hidden></div>`;
+    </style><div class="hip-scrim"></div><div class="hip-box" role="dialog" aria-modal="true" aria-label="Choose icon"><h3></h3><div class="hip-tabs" role="tablist"><button type="button" role="tab" data-source="hemma">Hemma</button><button type="button" role="tab" data-source="ha">Home Assistant</button><button type="button" role="tab" data-source="custom">Custom</button></div><input class="hip-search" type="search" placeholder="Search icons" aria-label="Search icons"><div class="hip-grid"></div><p class="hip-status" role="status"></p><p class="hip-help">SVG, PNG, JPEG or WebP. Transparent images work best. Uploaded icons use the tile’s color.</p><div class="hip-foot"><button type="button" class="hip-default">Automatic</button><button type="button" class="hip-upload">Upload icon</button><button type="button" class="hip-cancel">Cancel</button></div><input class="hip-file" type="file" accept=".svg,.png,.jpg,.jpeg,.webp" hidden></div>`;
     pane.querySelector("h3").textContent = _sx(title);
     const search = pane.querySelector(".hip-search"), grid = pane.querySelector(".hip-grid"), status = pane.querySelector(".hip-status");
     const upload = pane.querySelector(".hip-upload"), file = pane.querySelector(".hip-file");
@@ -17487,13 +17487,14 @@ class HemmaPanel extends HTMLElement {
     upload.onclick = () => file.click();
     file.onchange = async () => {
       const selected = file.files[0]; if (!selected) return;
-      if (selected.size > 2 * 1024 * 1024) { status.textContent = "Icon must be 2 MB or smaller."; file.value = ""; return; }
       upload.disabled = true; status.textContent = "Uploading icon…";
       try {
         const body = new FormData(); body.append("file", selected);
         const response = await this._hass.fetchWithAuth("/api/hemma/icons", { method: "POST", body });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || "Upload failed");
+        let result;
+        try { result = await response.json(); }
+        catch (_) { throw new Error("Upload failed (HTTP " + response.status + "). Please try again."); }
+        if (!response.ok) throw new Error(result.message || "Upload failed (HTTP " + response.status + ")");
         if (!USER_ICONS.includes(result.name)) { USER_ICONS.push(result.name); HEMMA_ICONS.push(result.name); }
         if (!closed) choose(result.name);
       } catch (err) { if (!closed) status.textContent = err.message || "Upload failed"; }

@@ -76,32 +76,134 @@ def _scan_icons(directory: str, shipped: str) -> list[str]:
     return sorted(_svg_names(directory) - _svg_names(shipped))
 
 
-MAX_ICON_BYTES = 2 * 1024 * 1024
-SVG_TAGS = frozenset("svg g path rect circle ellipse line polyline polygon defs linearGradient radialGradient stop clipPath mask title desc".split())
-SVG_ATTRS = frozenset("viewBox width height x y x1 x2 y1 y2 cx cy r rx ry d points fill fill-rule fill-opacity stroke stroke-width stroke-linecap stroke-linejoin stroke-opacity stroke-dasharray stroke-dashoffset opacity transform id clip-path clip-rule mask offset stop-color stop-opacity gradientUnits gradientTransform spreadMethod fx fy fr".split())
+SVG_NS = "http://www.w3.org/2000/svg"
+XLINK_NS = "http://www.w3.org/1999/xlink"
+SVG_TAGS = frozenset("""svg g path rect circle ellipse line polyline polygon defs
+linearGradient radialGradient stop clipPath mask title desc style use symbol image
+text tspan textPath pattern marker switch filter feBlend feColorMatrix
+feComponentTransfer feComposite feConvolveMatrix feDiffuseLighting feDisplacementMap
+feDistantLight feDropShadow feFlood feFuncA feFuncB feFuncG feFuncR feGaussianBlur
+feImage feMerge feMergeNode feMorphology feOffset fePointLight feSpecularLighting
+feSpotLight feTile feTurbulence""".split())
+SVG_ATTRS = frozenset("""viewBox version preserveAspectRatio width height x y x1 x2 y1 y2
+cx cy r rx ry d points fill fill-rule fill-opacity stroke stroke-width stroke-linecap
+stroke-linejoin stroke-miterlimit stroke-opacity stroke-dasharray stroke-dashoffset
+opacity transform transform-origin id class clip-path clip-rule mask offset stop-color
+stop-opacity gradientUnits gradientTransform spreadMethod fx fy fr color display
+visibility overflow vector-effect paint-order font-family font-size font-style font-weight
+font-stretch text-anchor dominant-baseline alignment-baseline letter-spacing word-spacing
+dx dy rotate textLength lengthAdjust startOffset method spacing patternUnits
+patternContentUnits patternTransform markerUnits markerWidth markerHeight refX refY
+orient marker-start marker-mid marker-end filter filterUnits primitiveUnits in in2
+result mode type values operator k1 k2 k3 k4 stdDeviation edgeMode kernelMatrix
+divisor bias order targetX targetY preserveAlpha scale xChannelSelector yChannelSelector
+surfaceScale diffuseConstant specularConstant specularExponent limitingConeAngle
+azimuth elevation pointsAtX pointsAtY pointsAtZ flood-color flood-opacity lighting-color
+baseFrequency numOctaves seed stitchTiles radius slope intercept amplitude exponent
+tableValues enable-background color-interpolation color-interpolation-filters""".split())
+SVG_CSS = frozenset(name.lower() for name in SVG_ATTRS) - {"id", "class", "in", "in2", "result", "type"}
+LOCAL_REF = re.compile(r"#[a-zA-Z0-9_.:-]+\Z")
+CSS_FUNCTIONS = frozenset("""rgb rgba hsl hsla hwb lab lch oklab oklch color color-mix
+calc min max clamp var matrix matrix3d translate translatex translatey translate3d
+scale scalex scaley scale3d rotate rotatex rotatey rotatez skew skewx skewy""".split())
+
+
+def _safe_css(tokens) -> bool:
+    """Inspect parsed CSS so escapes cannot disguise imports or external URLs."""
+    for token in tokens:
+        if token.type == "url":
+            if not LOCAL_REF.fullmatch(token.value):
+                return False
+        elif token.type == "function":
+            if token.lower_name == "url":
+                args = [t for t in token.arguments if t.type not in ("whitespace", "comment")]
+                if len(args) != 1 or args[0].type != "string" or not LOCAL_REF.fullmatch(args[0].value):
+                    return False
+            elif token.lower_name not in CSS_FUNCTIONS or not _safe_css(token.arguments):
+                return False
+        elif token.type in ("error", "at-keyword"):
+            return False
+        elif hasattr(token, "content") and not _safe_css(token.content):
+            return False
+    return True
+
+
+def _svg_declarations(value) -> str:
+    import tinycss2
+
+    result = []
+    for decl in tinycss2.parse_declaration_list(value, skip_comments=True, skip_whitespace=True):
+        if decl.type != "declaration" or (decl.lower_name not in SVG_CSS and not decl.name.startswith("--")):
+            continue
+        if _safe_css(decl.value):
+            result.append(tinycss2.serialize([decl]))
+    return "".join(result)
+
+
+def _svg_stylesheet(value: str) -> str:
+    import tinycss2
+
+    result = []
+    for rule in tinycss2.parse_stylesheet(value, skip_comments=True, skip_whitespace=True):
+        # Exported class rules are retained. Imports, fonts, and animations are omitted.
+        if rule.type == "qualified-rule" and _safe_css(rule.prelude):
+            declarations = _svg_declarations(rule.content)
+            if declarations:
+                result.append(tinycss2.serialize(rule.prelude) + "{" + declarations + "}")
+    return "".join(result)
+
+
+def _normalize_svg(payload: bytes) -> bytes:
+    from defusedxml.ElementTree import fromstring
+    from defusedxml.common import DefusedXmlException
+    import tinycss2
+
+    try:
+        # A normal SVG doctype is fine; entities and external XML resources are not.
+        root = fromstring(payload, forbid_dtd=False, forbid_entities=True, forbid_external=True)
+    except (ET.ParseError, LookupError, UnicodeError, DefusedXmlException) as err:
+        raise ValueError("invalid SVG file or unsafe XML entities") from err
+    if root.tag not in ("svg", f"{{{SVG_NS}}}svg"):
+        raise ValueError("file must contain an SVG root")
+
+    def clean(node) -> None:
+        local = node.tag.removeprefix(f"{{{SVG_NS}}}")
+        attrs = {}
+        for key, value in node.attrib.items():
+            if key in ("href", f"{{{XLINK_NS}}}href"):
+                if LOCAL_REF.fullmatch(value) or (local in ("image", "feImage") and re.fullmatch(r"data:image/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=\s]+", value, re.I)):
+                    attrs[key] = value
+            elif key == "style":
+                attrs[key] = _svg_declarations(value)
+            elif key == "{http://www.w3.org/XML/1998/namespace}space" and value in ("default", "preserve"):
+                attrs[key] = value
+            elif key in SVG_ATTRS and _safe_css(tinycss2.parse_component_value_list(value)):
+                attrs[key] = value
+        node.attrib.clear()
+        node.attrib.update(attrs)
+        if local == "style":
+            node.text = _svg_stylesheet(node.text or "")
+        for child in list(node):
+            if child.tag.removeprefix(f"{{{SVG_NS}}}") not in SVG_TAGS:
+                node.remove(child)
+            else:
+                clean(child)
+
+    clean(root)
+    drawing = {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "use", "text", "image"}
+    if not any(n.tag.removeprefix(f"{{{SVG_NS}}}") in drawing for n in root.iter()):
+        raise ValueError("SVG contains no supported artwork")
+    ET.register_namespace("", SVG_NS)
+    ET.register_namespace("xlink", XLINK_NS)
+    if root.tag == "svg":
+        root.set("xmlns", SVG_NS)
+    return ET.tostring(root, encoding="utf-8")
 
 
 def _normalize_icon(payload: bytes, filename: str) -> bytes:
     """Keep uploaded icons passive and self-contained, always served as SVG."""
     if os.path.splitext(filename)[1].lower() == ".svg":
-        if re.search(br"<!\s*(DOCTYPE|ENTITY)", payload, re.I):
-            raise ValueError("SVG must not contain a doctype or entities")
-        try:
-            root = ET.fromstring(payload)
-        except (ET.ParseError, LookupError, UnicodeError) as err:
-            raise ValueError("invalid SVG file") from err
-        if root.tag not in ("svg", "{http://www.w3.org/2000/svg}svg"):
-            raise ValueError("file must contain an SVG root")
-        for node in root.iter():
-            if node.tag.removeprefix("{http://www.w3.org/2000/svg}") not in SVG_TAGS:
-                raise ValueError("SVG contains unsupported elements; use paths or upload a PNG")
-            for key, value in node.attrib.items():
-                if key not in SVG_ATTRS or re.search(r"url\s*\(\s*(?!#[\w-]+\s*\))", value, re.I):
-                    raise ValueError("SVG contains unsupported attributes or external references")
-        ET.register_namespace("", "http://www.w3.org/2000/svg")
-        if root.tag == "svg":
-            root.set("xmlns", "http://www.w3.org/2000/svg")
-        return ET.tostring(root, encoding="utf-8")
+        return _normalize_svg(payload)
     if os.path.splitext(filename)[1].lower() not in (".png", ".jpg", ".jpeg", ".webp"):
         raise ValueError("choose an SVG, PNG, JPEG or WebP file")
     from PIL import Image, UnidentifiedImageError
@@ -148,8 +250,6 @@ class HemmaIconsView(HomeAssistantView):
                 filename = os.path.basename(unquote(part.filename or "icon.svg").replace("\\", "/"))
                 while chunk := await part.read_chunk():
                     payload.extend(chunk)
-                    if len(payload) > MAX_ICON_BYTES:
-                        return self.json_message("icon must be 2 MB or smaller", 400)
             if not payload:
                 return self.json_message("no file received", 400)
         except (ValueError, AssertionError):

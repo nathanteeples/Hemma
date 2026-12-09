@@ -25,9 +25,9 @@ Install Hemma and it builds a dashboard from the rooms and devices you already h
 
 ## Icons in this fork
 
-Open an icon field in a tile, room, or status badge to choose from **Hemma**, **Home Assistant**, or **Custom**. Search Home Assistant's Material Design Icons and installed icon sets without editing YAML. Use **Upload icon** to add an SVG, PNG, JPEG, or WebP file (up to 2 MB); the uploaded icon is selected immediately and remains available in Custom on other devices and after restarts.
+Open an icon field in a tile, room, or status badge to choose from **Hemma**, **Home Assistant**, or **Custom**. Search Home Assistant's Material Design Icons and installed icon sets without editing YAML. Use **Upload icon** to add an SVG, PNG, JPEG, or WebP file; the uploaded icon is selected immediately and remains available in Custom on other devices and after restarts.
 
-Uploads require an administrator account and are saved in `config/www/hemma/icons`, outside the integration directory, so replacing or updating the integration preserves them. Icons render using the tile's color; transparent images work best. SVG files must be self-contained shapes with no scripts, external resources, embedded HTML, or styles (export paths, or use PNG for complex artwork).
+Uploads require an administrator account and are saved in `config/www/hemma/icons`, outside the integration directory, so replacing or updating the integration preserves them. Icons render using the tile's color; transparent images work best. Standard SVG exports with doctypes, CSS styles, symbols and local references are supported. Scripts, external resources and editor metadata are stripped during import. Hemma imposes no icon upload file size limit.
 
 ## Home
 
