@@ -5013,6 +5013,14 @@ class HemmaPanel extends HTMLElement {
   connectedCallback() {
     if (!this._built) this.style.backgroundColor = STUDIO_GROUND;
     photoHost = this;
+    this._onBackdropTick = this._onBackdropTick || (() => { if (this._state) this._rebuildPreview(); });
+    window.addEventListener("hemma-dyn-tick", this._onBackdropTick);
+    window.addEventListener("hemma-backdrop-changed", this._onBackdropTick);
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener("hemma-dyn-tick", this._onBackdropTick);
+    window.removeEventListener("hemma-backdrop-changed", this._onBackdropTick);
   }
 
   _wireInspector() {
@@ -7888,6 +7896,8 @@ class HemmaPanel extends HTMLElement {
         .miniroom.nophoto .mini-photo { display:none; }
         .miniroom.flat .mini-photo, .miniroom.flat .mini-grain, .miniroom.flat .mini-scrim { display:none; }
         .miniroom.flat .mini-tint { background:var(--flat); }
+        .card.map .miniroom.glass-flat :is(.mini-photo,.mini-grain,.mini-scrim),
+        .card.map .miniphone.glass-flat :is(.mp-photo,.mp-wash,.mp-barveil,.mp-baredge) { display:none; }
         .miniroom.nophoto .mini-tint { background:linear-gradient(140deg, #6f8bb5, #c99a6f); }
         .mini-body {
           position:relative; height:100%; box-sizing:border-box;
@@ -12561,6 +12571,11 @@ class HemmaPanel extends HTMLElement {
       console.warn("Hemma: could not read the resource list;",
         "optional settings were left as they were", e);
       return;
+    }
+    if (!window.hemmaBackdrop) {
+      const core = urls.find((u) => u.split("?")[0].endsWith("/hemma-core.js"));
+      try { await import(core || "/hemma_scripts/hemma-core.js"); }
+      catch (e) { console.warn("Hemma: could not load backdrop rendering", e); }
     }
     MODS.clear();
     if (urls.some((u) => u.includes("kiosk-mode"))) MODS.add("kiosk-mode");
@@ -19351,6 +19366,11 @@ class HemmaPanel extends HTMLElement {
     const hv0 = home ? (home.variables || {}) : sv;
     const hvV = hv0.hemma_hv_text_phone ? { ...hv0, hemma_hv_text: hv0.hemma_hv_text_phone === "dark" ? "" : hv0.hemma_hv_text_phone } : hv0;
     const hv = hvColor(hvV, this._miniDark);
+    const backdrop = window.hemmaBackdrop && window.hemmaBackdrop(hvV, !!this._miniDark, true);
+    if (backdrop) {
+      screen.style.setProperty("--pv-pgrad", backdrop.image);
+      if (!hv) { screen.classList.add("glass-flat"); screen.style.background = backdrop.image; }
+    }
     const pbd = hvV.hemma_hv_backdrop_phone === "photo" ? "" : (hvV.hemma_hv_backdrop_phone || hvV.hemma_hv_backdrop || "");
     const psoft = hv && !pbd && name ? "/hemma_assets/rooms-soft/" + (this._miniDark ? ((sv.image_night || (home && (home.variables || {}).image_night)) || name + "-night") : name) + ".jpg?v=3" : "";
     if (hv) {
@@ -21087,6 +21107,15 @@ class HemmaPanel extends HTMLElement {
     const dark = !!this._miniDark;
     const url = found && ((dark && found.night) || found.day);
     const hv = hvColor(V, dark);
+    const backdrop = window.hemmaBackdrop && window.hemmaBackdrop(V, dark, false);
+    if (backdrop) {
+      if (hv) {
+        q(".miniroom").style.setProperty("--pv-grad", backdrop.image);
+      } else {
+        q(".miniroom").classList.add("glass-flat");
+        q(".mini-tint").style.background = backdrop.image;
+      }
+    }
     const hvBd = !hv ? "" : (V.hemma_hv_backdrop || "photo");
     const soft = hvBd === "photo" && V.image ? "/hemma_assets/" + (this._ovOn(V) ? "rooms-even/" : "rooms-soft/") + (dark ? (V.image_night || V.image + "-night") : V.image) + ".jpg?v=3" : "";
     const flat = hv && !soft ? hv : "";

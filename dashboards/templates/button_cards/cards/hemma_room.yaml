@@ -389,7 +389,7 @@ hemma_room:
 
             const hv = variables.hemma_style === 'homeview';
             if (!window.hemmaSaver && !document.getElementById('hemma-saver-cover')) { let sv = null; try { sv = JSON.parse(localStorage.getItem('hemma_saver_on') || 'null'); } catch (e) {} if (sv && sv.at === (location.pathname.split('/')[1] || '')) { const sc = document.createElement('div'); sc.id = 'hemma-saver-cover'; sc.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#000;pointer-events:none;'; document.documentElement.appendChild(sc); setTimeout(() => sc.remove(), 8000); } }
-            if (!window._hemmaHV) window._hemmaHVPending = [variables.hemma_style, isDark, variables.hemma_hv_color, variables.hemma_hv_rest, variables.hemma_hv_text, variables.hemma_hv_backdrop, variables.hemma_glass_text];
+            if (!window._hemmaHV) window._hemmaHVPending = [variables.hemma_style, isDark, variables.hemma_hv_color, variables.hemma_hv_rest, variables.hemma_hv_text, variables.hemma_hv_backdrop, variables.hemma_glass_text, variables.hemma_hv_palette];
             if (variables.hemma_style === 'homeview' && !window._hemmaHV) { document.documentElement.classList.add('hemma-hv'); document.documentElement.classList.toggle('hv-light', !isDark); }
             if (variables.hemma_style === 'homeview' && !window._hemmaHV && !document.getElementById('hemma-hv-cover')) {
               let bg = ''; try { bg = localStorage.getItem('hemma_hv_bg') || ''; } catch (e) {}
@@ -400,8 +400,10 @@ hemma_room:
               setTimeout(() => cov.remove(), 6000);
             }
             if (window._hemmaTileWidth) window._hemmaTileWidth(variables.hemma_tile_width);
-            if (window._hemmaHV) window._hemmaHV.set(variables.hemma_style, isDark, variables.hemma_hv_color, variables.hemma_hv_rest, variables.hemma_hv_text, variables.hemma_hv_backdrop, variables.hemma_glass_text);
+            if (window._hemmaHV) window._hemmaHV.set(variables.hemma_style, isDark, variables.hemma_hv_color, variables.hemma_hv_rest, variables.hemma_hv_text, variables.hemma_hv_backdrop, variables.hemma_glass_text, variables.hemma_hv_palette);
             document.documentElement.classList.toggle('hg-ink-d', !hv && !isDark && variables.hemma_glass_text === 'dark');
+            const flat = window.hemmaBackdrop && window.hemmaBackdrop(variables, isDark, false);
+            if (flat) return flat.image;
             const base = variables.image || 'default';
             const picked = isDark ? (variables.image_night || `${base}-night`) : base;
             const P = window.hemmaPhotoUrl || String;

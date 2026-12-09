@@ -25,6 +25,8 @@ hemma_mobile_bg:
     hemma_hv_text: null
     hemma_hv_backdrop: null
     hemma_hv_backdrop_phone: null
+    hemma_hv_palette: null
+    hemma_glass_text: null
     hemma_hv_text_phone: null
 
   custom_fields:
@@ -33,7 +35,7 @@ hemma_mobile_bg:
         const isDark = typeof hass?.themes?.darkMode === 'boolean' ? hass.themes.darkMode : window.matchMedia('(prefers-color-scheme: dark)').matches;
         const bd = variables.hemma_hv_backdrop_phone === 'photo' ? '' : (variables.hemma_hv_backdrop_phone || variables.hemma_hv_backdrop);
         const tx = variables.hemma_hv_text_phone === 'dark' ? '' : (variables.hemma_hv_text_phone || variables.hemma_hv_text);
-        if (!window._hemmaHV) window._hemmaHVPending = [variables.hemma_style, isDark, variables.hemma_hv_color, variables.hemma_hv_rest, tx, bd];
+        if (!window._hemmaHV) window._hemmaHVPending = [variables.hemma_style, isDark, variables.hemma_hv_color, variables.hemma_hv_rest, tx, bd, variables.hemma_glass_text, variables.hemma_hv_palette];
         if (variables.hemma_style === 'homeview' && !window._hemmaHV) { document.documentElement.classList.add('hemma-hv'); document.documentElement.classList.toggle('hv-light', !isDark); }
         if (variables.hemma_style === 'homeview' && !window._hemmaHV && !document.getElementById('hemma-hv-cover')) {
           let bg = ''; try { bg = localStorage.getItem('hemma_hv_bg') || ''; } catch (e) {}
@@ -43,10 +45,19 @@ hemma_mobile_bg:
           document.head.appendChild(cov);
           setTimeout(() => cov.remove(), 6000);
         }
-        if (window._hemmaHV) window._hemmaHV.set(variables.hemma_style, isDark, variables.hemma_hv_color, variables.hemma_hv_rest, tx, bd);
+        if (window._hemmaHV) window._hemmaHV.set(variables.hemma_style, isDark, variables.hemma_hv_color, variables.hemma_hv_rest, tx, bd, variables.hemma_glass_text, variables.hemma_hv_palette);
         const ID = 'hemma-mobile-hero-src';
         let el = document.getElementById(ID);
         const hvm = variables.hemma_style === 'homeview';
+        const flat = window.hemmaBackdrop && window.hemmaBackdrop(variables, isDark, true);
+        if (flat && !hvm) {
+          if (!el) { el = document.createElement('style'); el.id = ID; document.head.appendChild(el); }
+          const day = window.hemmaBackdrop(variables, false, true).image;
+          const night = window.hemmaBackdrop(variables, true, true).image;
+          const css = ':root{--hemma-mobile-hero-img-day:' + day + '!important;--hemma-mobile-hero-img-night:' + night + '!important;}';
+          if (el.textContent !== css) el.textContent = css;
+          return '';
+        }
         const base = variables.image;
         if (!base) {
           if (el) el.remove();

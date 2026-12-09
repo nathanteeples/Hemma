@@ -1194,6 +1194,46 @@ window.hemmaMenuGlass = {
     poke: function () { watch(); },
     on: function () { return document.documentElement.classList.contains('hemma-hv'); }
   };
+  // Shared by Glass button-cards and Studio; Photo deliberately leaves the photo path alone.
+  var backdropArt = new Map(), backdropUsed = false;
+  window.hemmaBackdrop = function (V, dark, phone) {
+    V = V || {};
+    var mode = phone && V.hemma_hv_backdrop_phone ? V.hemma_hv_backdrop_phone : V.hemma_hv_backdrop;
+    if (mode !== 'gradient' && mode !== 'color') return null;
+    backdropUsed = true;
+    var key = V.hemma_hv_color === 'album' ? V.hemma_hv_rest : V.hemma_hv_color;
+    var minimal = V.hemma_style === 'homeview';
+    var ink = dark ? 'd' : minimal ? (V.hemma_hv_text === 'white' ? 'w' : 'l') : (V.hemma_glass_text === 'dark' ? 'wd' : 'w');
+    var raw = dark ? (NIGHTS[key] || NIGHT) : (minimal && V.hemma_hv_text === 'white' ? DEEP : TINT)[key || 'gray'];
+    var solid = raw ? '#' + raw : '#' + TINT.gray;
+    var palette = mode === 'gradient' ? palGet(V.hemma_hv_palette, ink) : null;
+    if (palette) solid = palette.b;
+    if (V.hemma_hv_color === 'album') {
+      var art = window.hemmaNowArt && window.hemmaNowArt();
+      var cover = art && window.hemmaAlbumColorNow && window.hemmaAlbumColorNow(art);
+      if (!cover && art && window.hemmaAlbumColor && !backdropArt.has(art)) {
+        backdropArt.set(art, true);
+        window.hemmaAlbumColor(art).then(function () {
+          redrawForScheme(); window.dispatchEvent(new Event('hemma-backdrop-changed'));
+        }).catch(function () { backdropArt.delete(art); });
+      }
+      var tinted = cover && window._hemmaHV.albumBg(cover, key || 'gray', dark);
+      if (tinted) { solid = 'rgb(' + tinted.join(',') + ')'; if (palette) palette = palDerive(tinted, ink); }
+    }
+    var mix = function (percent, color) { return 'color-mix(in oklab, ' + solid + ' ' + percent + '%, ' + color + ')'; };
+    var radial = function (at, end, color) { return 'radial-gradient(' + at + ', ' + color + ' 0%, color-mix(in oklab, ' + color + ' 0%, transparent) ' + end + ')'; };
+    var image = 'linear-gradient(' + solid + ', ' + solid + ')';
+    if (mode === 'gradient') {
+      if (palette) image = phone
+        ? radial('80% 45% at 100% 42%', '72%', 'color-mix(in oklab, ' + palette.c + ' 70%, transparent)') + ', linear-gradient(to bottom, ' + palette.a + ' 0%, ' + solid + ' 48%, ' + palette.d + ' 100%)'
+        : [radial('90% 60% at 8% 0%', '72%', palette.a), radial('70% 55% at 100% 38%', '70%', 'color-mix(in oklab, ' + palette.c + ' 80%, transparent)'), radial('110% 70% at 50% 100%', '75%', palette.d), image].join(', ');
+      else image = phone
+        ? 'linear-gradient(to bottom, ' + mix(dark ? 76 : 60, '#fff') + ' 0%, ' + solid + ' 45%, ' + mix(dark ? 62 : 66, '#000') + ' 100%)'
+        : [radial('90% 60% at 8% 0%', '72%', mix(dark ? 78 : 58, '#fff')), radial('70% 55% at 100% 38%', '70%', mix(dark ? 86 : 78, '#e9c9a8')), radial('110% 70% at 50% 100%', '75%', mix(dark ? 80 : 84, '#000')), image].join(', ');
+    }
+    return { mode: mode, color: solid, image: image };
+  };
+  window.addEventListener('hemma-dyn-tick', function () { if (backdropUsed) redrawForScheme(); });
   // A card that drew before this script arrived left its style here; nothing else would apply it until that card drew again.
   if (window._hemmaHVPending) { try { window._hemmaHV.set.apply(window._hemmaHV, window._hemmaHVPending); } catch (e) {} window._hemmaHVPending = null; }
 })();
