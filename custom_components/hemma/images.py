@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 import logging
+import base64
+import hashlib
+import io
 import os
 import re
+import tempfile
+import xml.etree.ElementTree as ET
+from urllib.parse import unquote
 from typing import Any
 
 from aiohttp import web
@@ -70,6 +76,51 @@ def _scan_icons(directory: str, shipped: str) -> list[str]:
     return sorted(_svg_names(directory) - _svg_names(shipped))
 
 
+MAX_ICON_BYTES = 2 * 1024 * 1024
+SVG_TAGS = frozenset("svg g path rect circle ellipse line polyline polygon defs linearGradient radialGradient stop clipPath mask title desc".split())
+SVG_ATTRS = frozenset("viewBox width height x y x1 x2 y1 y2 cx cy r rx ry d points fill fill-rule fill-opacity stroke stroke-width stroke-linecap stroke-linejoin stroke-opacity stroke-dasharray stroke-dashoffset opacity transform id clip-path clip-rule mask offset stop-color stop-opacity gradientUnits gradientTransform spreadMethod fx fy fr".split())
+
+
+def _normalize_icon(payload: bytes, filename: str) -> bytes:
+    """Keep uploaded icons passive and self-contained, always served as SVG."""
+    if os.path.splitext(filename)[1].lower() == ".svg":
+        if re.search(br"<!\s*(DOCTYPE|ENTITY)", payload, re.I):
+            raise ValueError("SVG must not contain a doctype or entities")
+        try:
+            root = ET.fromstring(payload)
+        except (ET.ParseError, LookupError, UnicodeError) as err:
+            raise ValueError("invalid SVG file") from err
+        if root.tag not in ("svg", "{http://www.w3.org/2000/svg}svg"):
+            raise ValueError("file must contain an SVG root")
+        for node in root.iter():
+            if node.tag.removeprefix("{http://www.w3.org/2000/svg}") not in SVG_TAGS:
+                raise ValueError("SVG contains unsupported elements; use paths or upload a PNG")
+            for key, value in node.attrib.items():
+                if key not in SVG_ATTRS or re.search(r"url\s*\(\s*(?!#[\w-]+\s*\))", value, re.I):
+                    raise ValueError("SVG contains unsupported attributes or external references")
+        ET.register_namespace("", "http://www.w3.org/2000/svg")
+        if root.tag == "svg":
+            root.set("xmlns", "http://www.w3.org/2000/svg")
+        return ET.tostring(root, encoding="utf-8")
+    if os.path.splitext(filename)[1].lower() not in (".png", ".jpg", ".jpeg", ".webp"):
+        raise ValueError("choose an SVG, PNG, JPEG or WebP file")
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        with Image.open(io.BytesIO(payload)) as image:
+            if image.width * image.height > 16_000_000:
+                raise ValueError("icon dimensions are too large")
+            image = image.convert("RGBA")
+            image.thumbnail((512, 512))
+            out = io.BytesIO()
+            image.save(out, format="PNG")
+            data = base64.b64encode(out.getvalue()).decode("ascii")
+            return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {image.width} {image.height}">'
+                    f'<image width="{image.width}" height="{image.height}" href="data:image/png;base64,{data}"/></svg>').encode()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as err:
+        raise ValueError("invalid image file") from err
+
+
 class HemmaIconsView(HomeAssistantView):
     """The user's own icons in www/hemma/icons, served beside the shipped ones at /hemma_assets/icons."""
 
@@ -82,6 +133,53 @@ class HemmaIconsView(HomeAssistantView):
         icons = await hass.async_add_executor_job(
             _scan_icons, hass.config.path(ICONS_DIR), os.path.join(os.path.dirname(__file__), "assets", "icons"))
         return self.json({"icons": icons})
+
+    async def post(self, request: web.Request) -> web.Response:
+        if not request["hass_user"].is_admin:
+            return self.json_message("admin required", 403)
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            reader = await request.multipart()
+            payload = bytearray()
+            filename = ""
+            while (part := await reader.next()) is not None:
+                if part.name != "file" or filename:
+                    return self.json_message("expected one icon file", 400)
+                filename = os.path.basename(unquote(part.filename or "icon.svg").replace("\\", "/"))
+                while chunk := await part.read_chunk():
+                    payload.extend(chunk)
+                    if len(payload) > MAX_ICON_BYTES:
+                        return self.json_message("icon must be 2 MB or smaller", 400)
+            if not payload:
+                return self.json_message("no file received", 400)
+        except (ValueError, AssertionError):
+            return self.json_message("expected multipart body", 400)
+
+        def _write() -> str:
+            data = _normalize_icon(bytes(payload), filename)
+            stem = re.sub(r"[^a-z0-9-]+", "-", os.path.splitext(os.path.basename(filename))[0].lower()).strip("-")[:40] or "icon"
+            name = f"custom-{stem}-{hashlib.sha256(data).hexdigest()[:12]}"
+            directory = hass.config.path(ICONS_DIR)
+            os.makedirs(directory, exist_ok=True)
+            # Atomic replacement also makes retrying the same upload safe.
+            fd, temporary = tempfile.mkstemp(dir=directory, suffix=".tmp")
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(data)
+                os.replace(temporary, os.path.join(directory, name + ".svg"))
+            finally:
+                if os.path.exists(temporary):
+                    os.unlink(temporary)
+            return name
+
+        try:
+            name = await hass.async_add_executor_job(_write)
+        except ValueError as err:
+            return self.json_message(str(err), 400)
+        except OSError:
+            _LOGGER.exception("Hemma icon upload failed")
+            return self.json_message("could not save icon", 500)
+        return self.json({"name": name, "url": f"/hemma_assets/icons/{name}.svg"})
 
 
 class HemmaImagesView(HomeAssistantView):

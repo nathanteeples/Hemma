@@ -23,6 +23,12 @@ Install Hemma and it builds a dashboard from the rooms and devices you already h
   </picture>
 </p>
 
+## Icons in this fork
+
+Open an icon field in a tile, room, or status badge to choose from **Hemma**, **Home Assistant**, or **Custom**. Search Home Assistant's Material Design Icons and installed icon sets without editing YAML. Use **Upload icon** to add an SVG, PNG, JPEG, or WebP file (up to 2 MB); the uploaded icon is selected immediately and remains available in Custom on other devices and after restarts.
+
+Uploads require an administrator account and are saved in `config/www/hemma/icons`, outside the integration directory, so replacing or updating the integration preserves them. Icons render using the tile's color; transparent images work best. SVG files must be self-contained shapes with no scripts, external resources, embedded HTML, or styles (export paths, or use PNG for complex artwork).
+
 ## Home
 
 Home opens with a greeting and badges for what matters right now: the temperature, the lights that are on, who's home, what's playing, the locks and your power use.

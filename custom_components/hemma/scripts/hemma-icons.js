@@ -142,6 +142,73 @@
   window.hemmaIconUrl = function (name) {
     return window.HEMMA_ICONS[name] || `/hemma_assets/icons/${encodeURIComponent(String(name))}.svg`;
   };
+  // Resolve HA icon sets once and use the same SVG in tiles, room masks and previews.
+  // Keeping the full viewBox also supports installed custom icon sets.
+  const haUrls = new Map(), haPending = new Map();
+  const haHole = (name) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" data-hemma-icon="${name}"/>`);
+  const repaintIcon = (name, url) => {
+    const hole = haHole(name);
+    const walk = (root) => {
+      root.querySelectorAll('[style],img').forEach((el) => {
+        const style = el.getAttribute('style');
+        if (style && style.includes(hole)) el.setAttribute('style', style.split(hole).join(url));
+        if (el.tagName === 'IMG' && el.getAttribute('src') === hole) el.src = url;
+      });
+      root.querySelectorAll('*').forEach((el) => { if (el.shadowRoot) walk(el.shadowRoot); });
+    };
+    walk(document);
+    window.dispatchEvent(new CustomEvent('hemma-icon-ready', { detail: { name, url } }));
+  };
+  window.hemmaResolveIcon = function (name) {
+    if (haUrls.has(name)) return Promise.resolve(haUrls.get(name));
+    if (haPending.has(name)) return haPending.get(name);
+    const pending = (async () => {
+      const [prefix, key] = name.split(':');
+      const custom = (window.customIcons || {})[prefix];
+      let icon;
+      if (custom && typeof custom.getIcon === 'function') icon = await custom.getIcon(key);
+      else {
+        // Let HA handle MDI aliases, special logos and its current chunk format.
+        await customElements.whenDefined('ha-icon');
+        const probe = document.createElement('ha-icon');
+        probe.icon = name;
+        probe.style.cssText = 'position:fixed;left:-100px;top:-100px;pointer-events:none';
+        document.body.appendChild(probe);
+        try {
+          for (let i = 0; i < 200; i++) {
+            await probe.updateComplete;
+            const svg = probe.shadowRoot && probe.shadowRoot.querySelector('ha-svg-icon');
+            if (svg && svg.path) { icon = { path: svg.path, secondaryPath: svg.secondaryPath, viewBox: svg.viewBox }; break; }
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+        } finally { probe.remove(); }
+      }
+      if (!icon || !icon.path) throw new Error('Icon is unavailable: ' + name);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      svg.setAttribute('viewBox', icon.viewBox || '0 0 24 24');
+      [icon.path, icon.secondaryPath].filter(Boolean).forEach((d) => {
+        const path = document.createElementNS(svg.namespaceURI, 'path');
+        path.setAttribute('d', d); svg.appendChild(path);
+      });
+      const url = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      haUrls.set(name, url);
+      repaintIcon(name, url);
+      return url;
+    })();
+    haPending.set(name, pending);
+    pending.finally(() => haPending.delete(name)).catch(() => {});
+    return pending;
+  };
+  const bundledIconUrl = window.hemmaIconUrl;
+  window.hemmaIconUrl = function (name) {
+    if (/^[a-z][a-z0-9_-]*:[a-z0-9_-]+$/i.test(name)) {
+      if (haUrls.has(name)) return haUrls.get(name);
+      window.hemmaResolveIcon(name).catch(() => {});
+      return haHole(name);
+    }
+    return bundledIconUrl(name);
+  };
   // Safari shares one decoded image per URL, so a mask reusing a tile <img> URL blanks when that tile redraws.
   window.hemmaMaskUrl = function (name) {
     const u = window.hemmaIconUrl(name);

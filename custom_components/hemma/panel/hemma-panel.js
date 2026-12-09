@@ -3051,6 +3051,7 @@ const saverMock = (k0, tint, face, faceBg) => {
 };
 const iconUrl = (name) => {
   const n = String(name || "").trim();
+  if (/^[a-z][a-z0-9_-]*:[a-z0-9_-]+$/i.test(n) && window.hemmaResolveIcon) return window.hemmaIconUrl(n);
   if (n.indexOf("mdi:") === 0) {
     const k = n.slice(4);
     if (MDI.paths[k]) return mdiUrl(k);
@@ -13916,19 +13917,7 @@ class HemmaPanel extends HTMLElement {
 
   _roomIconMenu(anchor, i) {
     const r = this._state.compact.rooms[i];
-    const chosen = (r.variables || {}).room_icon || "";
-    const auto = autoRoomGlyph(r.name);
-    this._menuAt(anchor, [
-      { id: "", label: _sx("Automatic"), glyph: auto, checked: !chosen, group: null },
-      ...ROOM_ICON_CHOICES.map((g) => ({
-        id: g, label: roomIconLabel(g), glyph: g, checked: chosen === g,
-        group: _sx("Icons"), quiet: true,
-      })),
-      ...USER_ICONS.map((g) => ({
-        id: g, label: g.replace(/[-_]/g, " "), glyph: g, checked: chosen === g,
-        group: _sx("Your Icons"), quiet: true,
-      })),
-    ], (id) => {
+    this._pickIcon({ current: (r.variables || {}).room_icon || "", defaultIcon: autoRoomGlyph(r.name), onPick: (id) => {
       if (!id) {
         if (r.variables) delete r.variables.room_icon;
         if (r.variables && !Object.keys(r.variables).length) delete r.variables;
@@ -13938,7 +13927,7 @@ class HemmaPanel extends HTMLElement {
       }
       this._renderTabs();
       this._renderForm();
-    });
+    } });
   }
 
   _placeCanvasHead(retry) {
@@ -17272,14 +17261,7 @@ class HemmaPanel extends HTMLElement {
           paintIcon();
           input.addEventListener("input", () => { if (!icon) paintIcon(); });
           irow.onclick = () => {
-            this._menuAt(irow, [
-              { id: "", label: _sx("Automatic"), glyph: autoRoomGlyph(input.value),
-                checked: !icon, group: null },
-              ...ROOM_ICON_CHOICES.map((x) => ({ id: x, label: roomIconLabel(x), glyph: x,
-                checked: icon === x, group: _sx("Icons"), quiet: true })),
-              ...USER_ICONS.map((x) => ({ id: x, label: x.replace(/[-_]/g, " "), glyph: x,
-                checked: icon === x, group: _sx("Your Icons"), quiet: true })),
-            ], (id) => { icon = id; paintIcon(); });
+            this._pickIcon({ current: icon, defaultIcon: autoRoomGlyph(input.value), onPick: (id) => { icon = id; paintIcon(); } });
           };
           list.appendChild(irow);
         }
@@ -17373,9 +17355,145 @@ class HemmaPanel extends HTMLElement {
     });
   }
 
+  _iconCombo(value, placeholder, onChange, opts = {}) {
+    const wrap = document.createElement("div");
+    wrap.className = "combo hasicon";
+    const lead = document.createElement("span"); lead.className = "glyph";
+    const input = document.createElement("input");
+    input.readOnly = true; input.style.cursor = "pointer";
+    input.setAttribute("aria-label", _sx("Choose icon"));
+    wrap.append(lead, input);
+    let current = !value || value === ICON_DEFAULT ? "" : value;
+    const paint = () => {
+      input.value = current ? ((opts.labels || {})[current] || current) : "";
+      input.placeholder = _sx(placeholder || "Automatic");
+      lead.style.setProperty("--i", "url('" + iconUrl(current || opts.iconFallback || "default") + "')");
+    };
+    const open = () => this._pickIcon({ current, defaultIcon: opts.iconFallback, onPick: (v) => {
+      current = v; paint(); onChange(v);
+    } });
+    wrap.onclick = open;
+    input.onkeydown = (ev) => { if (["Enter", " ", "ArrowDown"].includes(ev.key)) { ev.preventDefault(); open(); } };
+    paint();
+    return { wrap, input };
+  }
+
+  async _pickIcon({ current = "", defaultIcon = "default", title = "Choose icon", onPick, host } = {}) {
+    if (this._openCombo) this._openCombo();
+    const previousFocus = (host || this.shadowRoot).activeElement || document.activeElement;
+    const pane = document.createElement("div");
+    pane.className = "hemma-icon-picker";
+    pane.innerHTML = `<style>
+      .hemma-icon-picker{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;box-sizing:border-box;font:14px system-ui;color:var(--primary-text-color,#eee);touch-action:pan-y}
+      .hip-scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+      .hip-box{position:relative;background:var(--card-background-color,#262628);border-radius:24px;padding:22px;width:min(520px,100%);max-height:85dvh;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;box-shadow:0 16px 60px #0006}
+      .hip-box h3{margin:0;font-size:20px}.hip-tabs{display:flex;gap:6px}.hip-box button,.hip-search{font:inherit;color:inherit;border:1px solid var(--divider-color,#7775);border-radius:10px;background:transparent;padding:10px;cursor:pointer}.hip-tabs button{flex:1}.hip-tabs button[aria-selected=true],.hip-grid button.on{background:var(--primary-color,#0088ff);color:white}
+      .hip-search{box-sizing:border-box;width:100%;cursor:text;flex:none}.hip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:7px;overflow:auto;min-height:110px;max-height:42dvh;padding:2px;touch-action:pan-y}.hip-grid button{height:52px;display:grid;place-items:center;padding:8px}.hip-grid i{display:block;width:26px;height:26px;background:currentColor;mask:var(--i) center/contain no-repeat;-webkit-mask:var(--i) center/contain no-repeat}.hip-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hip-foot .hip-cancel{margin-left:auto}.hip-status{margin:0;font-size:12px;min-height:16px;opacity:.8}.hip-more{grid-column:1/-1}.hip-help{margin:0;font-size:12px;opacity:.75}.hip-box button:focus-visible,.hip-search:focus-visible{outline:2px solid var(--primary-color,#0088ff);outline-offset:2px}
+    </style><div class="hip-scrim"></div><div class="hip-box" role="dialog" aria-modal="true" aria-label="Choose icon"><h3></h3><div class="hip-tabs" role="tablist"><button type="button" role="tab" data-source="hemma">Hemma</button><button type="button" role="tab" data-source="ha">Home Assistant</button><button type="button" role="tab" data-source="custom">Custom</button></div><input class="hip-search" type="search" placeholder="Search icons" aria-label="Search icons"><div class="hip-grid"></div><p class="hip-status" role="status"></p><p class="hip-help">SVG, PNG, JPEG or WebP, up to 2 MB. Transparent images work best. Uploaded icons use the tile’s color.</p><div class="hip-foot"><button type="button" class="hip-default">Automatic</button><button type="button" class="hip-upload">Upload icon</button><button type="button" class="hip-cancel">Cancel</button></div><input class="hip-file" type="file" accept=".svg,.png,.jpg,.jpeg,.webp" hidden></div>`;
+    pane.querySelector("h3").textContent = _sx(title);
+    const search = pane.querySelector(".hip-search"), grid = pane.querySelector(".hip-grid"), status = pane.querySelector(".hip-status");
+    const upload = pane.querySelector(".hip-upload"), file = pane.querySelector(".hip-file");
+    upload.hidden = !!(this._hass.user && !this._hass.user.is_admin);
+    let source = current.includes(":") ? "ha" : USER_ICONS.includes(current) ? "custom" : "hemma";
+    let names = [], limit = 120, closed = false, generation = 0;
+    const close = () => {
+      if (closed) return; closed = true;
+      document.removeEventListener("keydown", onKey, true);
+      this._flowLockScroll(false); pane.remove();
+      if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+    };
+    const choose = async (name) => {
+      try {
+        if (name.includes(":") && window.hemmaResolveIcon) {
+          status.textContent = "Loading icon…";
+          await window.hemmaResolveIcon(name);
+        }
+        if (closed) return;
+        close(); onPick(name);
+      } catch (err) { status.textContent = err.message || "Could not load icon"; }
+    };
+    const onKey = (ev) => {
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); close(); }
+      if (ev.key === "Tab") {
+        const focusable = [...pane.querySelectorAll("button,input")].filter((e) => !e.hidden && !e.disabled && e.getClientRects().length);
+        const active = (host || this.shadowRoot).activeElement;
+        if (ev.shiftKey && active === focusable[0]) { ev.preventDefault(); focusable.at(-1).focus(); }
+        else if (!ev.shiftKey && active === focusable.at(-1)) { ev.preventDefault(); focusable[0].focus(); }
+      }
+    };
+    const paint = () => {
+      const query = search.value.trim().toLowerCase().replace(/\s+/g, "-");
+      const found = names.filter((x) => !query || (x.name + " " + (x.keywords || []).join("-")).toLowerCase().includes(query));
+      grid.replaceChildren();
+      found.slice(0, limit).forEach((item) => {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = item.name === current ? "on" : "";
+        b.title = item.name; b.setAttribute("aria-label", item.name); b.setAttribute("aria-pressed", String(item.name === current));
+        if (source === "ha") {
+          const icon = document.createElement("ha-icon"); icon.icon = item.name; b.appendChild(icon);
+        } else {
+          const icon = document.createElement("i"); icon.style.setProperty("--i", "url('" + iconUrl(item.name) + "')"); b.appendChild(icon);
+        }
+        b.onclick = () => choose(item.name); grid.appendChild(b);
+      });
+      if (found.length > limit) {
+        const more = document.createElement("button"); more.type = "button"; more.className = "hip-more";
+        more.textContent = "Show more"; more.onclick = () => { limit += 120; paint(); }; grid.appendChild(more);
+      }
+      status.textContent = found.length ? `${found.length} icons` : source === "custom" ? "Upload an icon to add it here." : "No matching icons.";
+    };
+    const load = async () => {
+      const mine = ++generation; limit = 120;
+      pane.querySelectorAll("[data-source]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.source === source)));
+      status.textContent = "Loading icons…"; grid.replaceChildren();
+      try {
+        const response = await this._hass.callApi("GET", "hemma/icons");
+        for (const name of response.icons || []) if (!USER_ICONS.includes(name) && !ICON_DATA[name]) { USER_ICONS.push(name); HEMMA_ICONS.push(name); }
+        let result;
+        if (source === "ha") {
+          const raw = await mdiList();
+          result = raw.map((x) => typeof x === "string" ? { name: "mdi:" + x } : { ...x, name: "mdi:" + x.name });
+          const sets = window.customIcons || {};
+          const lists = await Promise.all(Object.entries(sets).map(async ([prefix, set]) => {
+            try { return typeof set.getIconList === "function" ? (await set.getIconList()).map((x) => ({ ...(typeof x === "string" ? {} : x), name: prefix + ":" + (typeof x === "string" ? x : x.name) })) : []; }
+            catch (_) { return []; }
+          }));
+          result.push(...lists.flat());
+        } else result = (source === "custom" ? USER_ICONS : HEMMA_ICONS.filter((n) => !USER_ICONS.includes(n) && n !== "default")).map((name) => ({ name }));
+        if (mine !== generation || closed) return;
+        names = result; paint();
+      } catch (err) { if (!closed && mine === generation) status.textContent = "Could not load icons. " + (err.message || "Try again."); }
+    };
+    pane.querySelectorAll("[data-source]").forEach((b) => { b.onclick = () => { source = b.dataset.source; search.value = ""; load(); }; });
+    search.oninput = () => { limit = 120; paint(); };
+    pane.querySelector(".hip-default").onclick = () => choose("");
+    pane.querySelector(".hip-cancel").onclick = close;
+    pane.querySelector(".hip-scrim").onclick = close;
+    upload.onclick = () => file.click();
+    file.onchange = async () => {
+      const selected = file.files[0]; if (!selected) return;
+      if (selected.size > 2 * 1024 * 1024) { status.textContent = "Icon must be 2 MB or smaller."; file.value = ""; return; }
+      upload.disabled = true; status.textContent = "Uploading icon…";
+      try {
+        const body = new FormData(); body.append("file", selected);
+        const response = await this._hass.fetchWithAuth("/api/hemma/icons", { method: "POST", body });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || "Upload failed");
+        if (!USER_ICONS.includes(result.name)) { USER_ICONS.push(result.name); HEMMA_ICONS.push(result.name); }
+        if (!closed) choose(result.name);
+      } catch (err) { if (!closed) status.textContent = err.message || "Upload failed"; }
+      finally { upload.disabled = false; file.value = ""; }
+    };
+    this._flowLockScroll(true);
+    (host || this.shadowRoot).appendChild(pane);
+    document.addEventListener("keydown", onKey, true);
+    search.focus(); load();
+  }
+
   // ── combobox ──────────────────────────────────────────────────────────────
 
   _combo(value, list, placeholder, onChange, opts) {
+    if (opts && opts.icon) return this._iconCombo(value, placeholder, onChange, opts);
     const iconMode = !!(opts && opts.icon);
     const iconFallback = (opts && opts.iconFallback) || null;
     // A fixed list is a chooser, not a text field: no typing, no filtering.
@@ -22189,6 +22307,10 @@ class HemmaPanel extends HTMLElement {
         });
         return ig;
       };
+      const browse = el("button", "ghost", _sx("Choose icon"));
+      browse.type = "button";
+      browse.onclick = () => this._pickIcon({ current: c.icon || "", onPick: (name) => { c.icon = name; paint(); } });
+      box.appendChild(browse);
       grid(_sx("Suggested"), sug);
       grid(_sx("All Icons"), all.filter((n) => sug.indexOf(n) < 0));
       const hits = grid(_sx("Material Design Icons"), []);

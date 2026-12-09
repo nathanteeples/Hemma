@@ -22,6 +22,7 @@
     return d ? 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 20 20"><path d="${d}"/></svg>`) : null;
   };
   const iconUrl = (name) => {
+    if (window.hemmaResolveIcon && /^[a-z][a-z0-9_-]*:[a-z0-9_-]+$/i.test(name)) return window.hemmaIconUrl(name);
     if (/^mdi:/.test(name)) return mdi.url(name.slice(4)) || 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%2F%3E';
     return window.hemmaIconUrl ? window.hemmaIconUrl(name)
       : (window.HEMMA_ICONS && window.HEMMA_ICONS[name]) || `/hemma_assets/icons/${name}.svg`;

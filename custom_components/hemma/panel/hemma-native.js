@@ -5385,10 +5385,9 @@ class HemmaNativePanel extends HTMLElement {
   _roomIconPop(anchor, sr, after) {
     const s = this._studio;
     if (!s || !sr) return;
-    const info = s._embedRoomIcons(sr), url = (g) => (window.hemmaIconUrl ? window.hemmaIconUrl(g) : "");
-    const cell = (id, g, label) => `<button type="button" class="ic2${(info.chosen || "") === id ? " on" : ""}" data-id="${esc(id)}" title="${esc(label)}" aria-label="${esc(label)}"><i style="--g:url('${url(g)}')"></i></button>`;
-    const m = this._popAt(anchor, `<b class="pt">${esc(T("native.room_icon_title", "Icon for {name}", { name: sr.name }))}</b><div class="icg">${cell("", info.auto, T("native.automatic", "Automatic"))}${info.choices.map((c) => cell(c.id, c.id, c.label)).join("")}</div>`, "ricp");
-    m.querySelectorAll(".ic2").forEach((b) => { b.onclick = () => m._close(() => { s._embedSetRoomIcon(sr, b.dataset.id); this._edPreview(true); if (after) after(); }); });
+    s._pickIcon({ current: (sr.variables || {}).room_icon || "", host: this._root,
+      title: T("native.room_icon_title", "Icon for {name}", { name: sr.name }),
+      onPick: (id) => { s._embedSetRoomIcon(sr, id); this._edPreview(true); if (after) after(); } });
   }
 
   async _sbDelete(i) {

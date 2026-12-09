@@ -5,7 +5,8 @@
     "recorder"
   ],
   "codeowners": [
-    "@willsanderson"
+    "@willsanderson",
+    "@nathanteeples"
   ],
   "config_flow": true,
   "dependencies": [
@@ -14,10 +15,10 @@
     "lovelace",
     "websocket_api"
   ],
-  "documentation": "https://github.com/willsanderson/Hemma",
+  "documentation": "https://github.com/nathanteeples/Hemma",
   "integration_type": "service",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/willsanderson/Hemma/issues",
+  "issue_tracker": "https://github.com/nathanteeples/Hemma/issues",
   "requirements": [],
-  "version": "2.6.3"
+  "version": "2.6.3.1"
 }
