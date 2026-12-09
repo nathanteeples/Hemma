@@ -508,6 +508,8 @@ const FILTER_CATEGORIES = {
   hemma_vacuum: "unfiltered",
   hemma_plant: "unfiltered",
   hemma_entity_actions: "by_entity",
+  hemma_doorbell_tile: "security",
+  hemma_smart_range: "unfiltered",
 };
 
 const HV_CAT = { climate: "#00C3D0", lights: "#FFCC00", presence: "#0A84FF", people: "#0A84FF", media: "#ff4d70", security: "#00C8B3", energy: "#30D158" };
@@ -3247,6 +3249,7 @@ const TILE_COLOR = {
   battery: "var(--hemma-color-green, #30D158)",
   plant: "var(--hemma-color-green, #30D158)",
   entity_actions: "var(--hemma-color-teal, #00C3D0)",
+  smart_range: "var(--hemma-color-orange, #FF9230)",
   vacuum: "var(--hemma-badge-vacuum-color, var(--hemma-color-orange, #FF9230))",
 };
 const WEATHER_SVG = {
@@ -3274,6 +3277,15 @@ const TILE_TINT = "var(--hemma-color-teal, #00C3D0)";
 // Fallback glyph per tile kind, for tiles that set no icon of their own.
 const TILE_ICON = {
   custom: "default",
+  dropdown: "mdi:form-dropdown",
+  number_slider: "mdi:tune-variant",
+  toggle: "plug",
+  action_button: "play",
+  sensor: "status",
+  timer: "clock",
+  doorbell: "doorbell",
+  smart_range: "stove",
+
   light: "light", thermostat: "thermostat", media: "speaker", fan: "fan",
   game: "play",
   cover: "curtain-open", vacuum: "vacuum", air_purifier: "purifier",
@@ -3636,6 +3648,30 @@ const ACTION_GLYPH = {
 };
 
 const TILE_TYPES = [
+  { id: "dropdown", label: "Dropdown", template: "hemma_dropdown", domains: ["select", "input_select"], fields: [ICON_FIELD] },
+  { id: "number_slider", label: "Number slider", template: "hemma_number_slider", domains: ["number", "input_number"], fields: [ICON_FIELD] },
+  { id: "toggle", label: "Switch", template: "hemma_toggle", domains: ["switch", "input_boolean"], fields: [ICON_FIELD] },
+  { id: "action_button", label: "Action button", template: "hemma_action_button", domains: ["button", "input_button", "script", "scene"], fields: [ICON_FIELD] },
+  { id: "sensor", label: "Sensor", template: "hemma_sensor", domains: ["sensor", "binary_sensor"], fields: [ICON_FIELD] },
+  { id: "timer", label: "Timer", template: "hemma_timer", domains: ["timer"], fields: [ICON_FIELD] },
+  { id: "doorbell", label: "Doorbell", template: "hemma_doorbell_tile", domains: ["event", "binary_sensor", "camera"], fields: [
+    ICON_FIELD,
+    { key: "ring_entity", label: "Ring event or button sensor", domains: ["event", "binary_sensor"] },
+    { key: "camera_entity", label: "Doorbell camera", domains: ["camera"] },
+    { key: "motion_entity", label: "Motion sensor", domains: ["binary_sensor"] },
+    { key: "chime_entity", label: "Chime switch", domains: ["switch", "input_boolean"] },
+  ] },
+  { id: "smart_range", label: "Smart range / oven", template: "hemma_smart_range", domains: ["sensor", "binary_sensor", "switch"], entityLabel: "Oven status", fields: [
+    ICON_FIELD,
+    { key: "temperature_entity", label: "Current temperature", domains: ["sensor"], classes: ["temperature"] },
+    { key: "target_entity", label: "Target temperature control", domains: ["number", "input_number"] },
+    { key: "mode_entity", label: "Cooking mode", domains: ["select", "input_select"] },
+    { key: "power_entity", label: "Oven power switch", domains: ["switch", "input_boolean"] },
+    { key: "remaining_entity", label: "Time remaining sensor", domains: ["sensor"] },
+    { key: "door_entity", label: "Oven door sensor", domains: ["binary_sensor"] },
+    { ...LIST("burner_entities", "Burner sensors", ["sensor", "binary_sensor", "switch"]), always: true },
+  ] },
+
   { id: "light", label: "Light", template: "hemma_light",
     domains: ["light"], fields: [ICON_FIELD, TOGGLE_FIELD] },
   { id: "thermostat", label: "Thermostat", template: "hemma_thermostat",
@@ -4307,6 +4343,7 @@ const plantWord = (ent, V, states) => {
 };
 
 const mediaWord = (ent) => {
+  if (window.hemmaCommonTiles && window.hemmaCommonTiles.kinds.includes(kind)) return window.hemmaCommonTiles.state(hass || { states }, kind, ent.entity_id, V).text;
   const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1).replace(/_/g, " ") : "");
   const state = String(ent.state || "").toLowerCase();
   if (state !== "playing") return state ? _studioL("component.media_player.entity_component._.state." + state, cap(state)) : _studioL("component.media_player.entity_component._.state.off", "Off");
@@ -4379,6 +4416,7 @@ const lockOpenDoors = (V, ent, states) => {
 };
 const tileActive = (kind, ent, V, states) => {
   if (!ent) return false;
+  if (window.hemmaCommonTiles && window.hemmaCommonTiles.kinds.includes(kind)) return window.hemmaCommonTiles.state({ states }, kind, ent.entity_id, V).on;
   if ((kind === "lock" || kind === "lock_group") && lockOpenDoors(V, ent, states)) return true;
   const state = String(ent.state || "").toLowerCase();
   switch (kind) {
@@ -12576,6 +12614,11 @@ class HemmaPanel extends HTMLElement {
       const core = urls.find((u) => u.split("?")[0].endsWith("/hemma-core.js"));
       try { await import(core || "/hemma_scripts/hemma-core.js"); }
       catch (e) { console.warn("Hemma: could not load backdrop rendering", e); }
+    }
+    if (!window.hemmaCommonTiles) {
+      const common = urls.find((u) => u.split("?")[0].endsWith("/hemma-common-tiles.js"));
+      try { await import(common || "/hemma_scripts/hemma-common-tiles.js"); }
+      catch (e) { console.warn("Hemma: could not load common tiles", e); }
     }
     MODS.clear();
     if (urls.some((u) => u.includes("kiosk-mode"))) MODS.add("kiosk-mode");

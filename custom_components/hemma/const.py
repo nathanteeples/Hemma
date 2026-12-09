@@ -28,6 +28,7 @@ SHARED_SCRIPTS = (
     "swipe-card-patch.js",
     "filter-overlay.js",
     "hemma-cards.js",
+    "hemma-common-tiles.js",
 )
 
 ASSETS_URL_BASE = "/hemma_assets"

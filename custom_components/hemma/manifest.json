@@ -23,5 +23,5 @@
     "defusedxml==0.7.1",
     "tinycss2==1.5.1"
   ],
-  "version": "2.6.3.3"
+  "version": "2.6.4.0"
 }

@@ -2000,6 +2000,8 @@ window.hemmaMenuGlass = {
       hemma_vacuum:        'unfiltered',
       hemma_plant:         'unfiltered',
       hemma_entity_actions: 'by_entity',
+      hemma_doorbell_tile: 'security',
+      hemma_smart_range: 'unfiltered',
     };
   }
   // A light group's tile becomes one tile per member, room name dropped; a member that is a group itself stays one tile.

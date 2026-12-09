@@ -1,0 +1,223 @@
+# Common tiles configured entirely through Hemma Studio.
+hemma_dropdown:
+  template:
+  - hemma_entity
+  variables:
+    icon: mdi:form-dropdown
+    show_toggle: false
+    active_override: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''dropdown'', entity?.entity_id,
+      variables).on : false; ]]]'
+  state_display: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''dropdown'', entity?.entity_id,
+    variables).text : (entity ? (hass.formatEntityState ? hass.formatEntityState(entity) : entity.state) : ''Not
+    configured''); ]]]'
+  tap_action:
+    action: '[[[ return window.hemmaPopupAction ? window.hemmaPopupAction() : ''more-info''; ]]]'
+    hemma_popup:
+      title: ''
+      dismissable: true
+      close: false
+      content:
+        type: custom:hemma-common-panel
+        kind: dropdown
+        entity: '[[[ return entity?.entity_id || null; ]]]'
+        name: '[[[ const n = String(this._config?.name || '''').trim(); return n.startsWith(''[[['') || n.includes(''<'')
+          ? '''' : n; ]]]'
+  hold_action:
+    action: more-info
+hemma_number_slider:
+  template:
+  - hemma_entity
+  variables:
+    icon: mdi:tune-variant
+    show_toggle: false
+    active_override: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''number_slider'',
+      entity?.entity_id, variables).on : false; ]]]'
+  state_display: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''number_slider'', entity?.entity_id,
+    variables).text : (entity ? (hass.formatEntityState ? hass.formatEntityState(entity) : entity.state) : ''Not
+    configured''); ]]]'
+  tap_action:
+    action: '[[[ return window.hemmaPopupAction ? window.hemmaPopupAction() : ''more-info''; ]]]'
+    hemma_popup:
+      title: ''
+      dismissable: true
+      close: false
+      content:
+        type: custom:hemma-common-panel
+        kind: number_slider
+        entity: '[[[ return entity?.entity_id || null; ]]]'
+        name: '[[[ const n = String(this._config?.name || '''').trim(); return n.startsWith(''[[['') || n.includes(''<'')
+          ? '''' : n; ]]]'
+  hold_action:
+    action: more-info
+hemma_toggle:
+  template:
+  - hemma_entity
+  variables:
+    icon: plug
+    show_toggle: false
+    active_override: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''toggle'', entity?.entity_id,
+      variables).on : false; ]]]'
+  state_display: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''toggle'', entity?.entity_id,
+    variables).text : (entity ? (hass.formatEntityState ? hass.formatEntityState(entity) : entity.state) : ''Not
+    configured''); ]]]'
+  tap_action:
+    action: '[[[ return window.hemmaPopupAction ? window.hemmaPopupAction() : ''more-info''; ]]]'
+    hemma_popup:
+      title: ''
+      dismissable: true
+      close: false
+      content:
+        type: custom:hemma-common-panel
+        kind: toggle
+        entity: '[[[ return entity?.entity_id || null; ]]]'
+        name: '[[[ const n = String(this._config?.name || '''').trim(); return n.startsWith(''[[['') || n.includes(''<'')
+          ? '''' : n; ]]]'
+  hold_action:
+    action: more-info
+hemma_action_button:
+  template:
+  - hemma_entity
+  variables:
+    icon: play
+    show_toggle: false
+    active_override: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''action_button'',
+      entity?.entity_id, variables).on : false; ]]]'
+  state_display: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''action_button'', entity?.entity_id,
+    variables).text : (entity ? (hass.formatEntityState ? hass.formatEntityState(entity) : entity.state) : ''Not
+    configured''); ]]]'
+  tap_action:
+    action: '[[[ return window.hemmaPopupAction ? window.hemmaPopupAction() : ''more-info''; ]]]'
+    hemma_popup:
+      title: ''
+      dismissable: true
+      close: false
+      content:
+        type: custom:hemma-common-panel
+        kind: action_button
+        entity: '[[[ return entity?.entity_id || null; ]]]'
+        name: '[[[ const n = String(this._config?.name || '''').trim(); return n.startsWith(''[[['') || n.includes(''<'')
+          ? '''' : n; ]]]'
+  hold_action:
+    action: more-info
+hemma_sensor:
+  template:
+  - hemma_entity
+  variables:
+    icon: status
+    show_toggle: false
+    active_override: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''sensor'', entity?.entity_id,
+      variables).on : false; ]]]'
+  state_display: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''sensor'', entity?.entity_id,
+    variables).text : (entity ? (hass.formatEntityState ? hass.formatEntityState(entity) : entity.state) : ''Not
+    configured''); ]]]'
+  tap_action:
+    action: '[[[ return window.hemmaPopupAction ? window.hemmaPopupAction() : ''more-info''; ]]]'
+    hemma_popup:
+      title: ''
+      dismissable: true
+      close: false
+      content:
+        type: custom:hemma-common-panel
+        kind: sensor
+        entity: '[[[ return entity?.entity_id || null; ]]]'
+        name: '[[[ const n = String(this._config?.name || '''').trim(); return n.startsWith(''[[['') || n.includes(''<'')
+          ? '''' : n; ]]]'
+  hold_action:
+    action: more-info
+hemma_timer:
+  template:
+  - hemma_entity
+  variables:
+    icon: clock
+    show_toggle: false
+    active_override: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''timer'', entity?.entity_id,
+      variables).on : false; ]]]'
+  state_display: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''timer'', entity?.entity_id,
+    variables).text : (entity ? (hass.formatEntityState ? hass.formatEntityState(entity) : entity.state) : ''Not
+    configured''); ]]]'
+  tap_action:
+    action: '[[[ return window.hemmaPopupAction ? window.hemmaPopupAction() : ''more-info''; ]]]'
+    hemma_popup:
+      title: ''
+      dismissable: true
+      close: false
+      content:
+        type: custom:hemma-common-panel
+        kind: timer
+        entity: '[[[ return entity?.entity_id || null; ]]]'
+        name: '[[[ const n = String(this._config?.name || '''').trim(); return n.startsWith(''[[['') || n.includes(''<'')
+          ? '''' : n; ]]]'
+  hold_action:
+    action: more-info
+hemma_doorbell_tile:
+  template:
+  - hemma_entity
+  variables:
+    icon: doorbell
+    show_toggle: false
+    active_override: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''doorbell'', entity?.entity_id,
+      variables).on : false; ]]]'
+    ring_entity: null
+    camera_entity: null
+    motion_entity: null
+    chime_entity: null
+  state_display: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''doorbell'', entity?.entity_id,
+    variables).text : (entity ? (hass.formatEntityState ? hass.formatEntityState(entity) : entity.state) : ''Not
+    configured''); ]]]'
+  tap_action:
+    action: '[[[ return window.hemmaPopupAction ? window.hemmaPopupAction() : ''more-info''; ]]]'
+    hemma_popup:
+      title: ''
+      dismissable: true
+      close: false
+      content:
+        type: custom:hemma-common-panel
+        kind: doorbell
+        entity: '[[[ return entity?.entity_id || null; ]]]'
+        name: '[[[ const n = String(this._config?.name || '''').trim(); return n.startsWith(''[[['') || n.includes(''<'')
+          ? '''' : n; ]]]'
+        ring_entity: '[[[ return variables.ring_entity || null; ]]]'
+        camera_entity: '[[[ return variables.camera_entity || null; ]]]'
+        motion_entity: '[[[ return variables.motion_entity || null; ]]]'
+        chime_entity: '[[[ return variables.chime_entity || null; ]]]'
+  hold_action:
+    action: more-info
+hemma_smart_range:
+  template:
+  - hemma_entity
+  variables:
+    icon: stove
+    show_toggle: false
+    active_override: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''smart_range'',
+      entity?.entity_id, variables).on : false; ]]]'
+    temperature_entity: null
+    target_entity: null
+    mode_entity: null
+    power_entity: null
+    remaining_entity: null
+    door_entity: null
+    burner_entities: []
+  state_display: '[[[ return window.hemmaCommonTiles ? window.hemmaCommonTiles.state(hass, ''smart_range'', entity?.entity_id,
+    variables).text : (entity ? (hass.formatEntityState ? hass.formatEntityState(entity) : entity.state) : ''Not
+    configured''); ]]]'
+  tap_action:
+    action: '[[[ return window.hemmaPopupAction ? window.hemmaPopupAction() : ''more-info''; ]]]'
+    hemma_popup:
+      title: ''
+      dismissable: true
+      close: false
+      content:
+        type: custom:hemma-common-panel
+        kind: smart_range
+        entity: '[[[ return entity?.entity_id || null; ]]]'
+        name: '[[[ const n = String(this._config?.name || '''').trim(); return n.startsWith(''[[['') || n.includes(''<'')
+          ? '''' : n; ]]]'
+        temperature_entity: '[[[ return variables.temperature_entity || null; ]]]'
+        target_entity: '[[[ return variables.target_entity || null; ]]]'
+        mode_entity: '[[[ return variables.mode_entity || null; ]]]'
+        power_entity: '[[[ return variables.power_entity || null; ]]]'
+        remaining_entity: '[[[ return variables.remaining_entity || null; ]]]'
+        door_entity: '[[[ return variables.door_entity || null; ]]]'
+        burner_entities: '[[[ return variables.burner_entities || []; ]]]'
+  hold_action:
+    action: more-info

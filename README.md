@@ -23,6 +23,16 @@ Install Hemma and it builds a dashboard from the rooms and devices you already h
   </picture>
 </p>
 
+## Common tiles in this fork
+
+In **Hemma Studio → Tiles → Choose type**, you can add Dropdown, Number slider, Switch, Action button, Sensor, Timer, Doorbell, and Smart range / oven tiles. Choose the entities in the tile's settings; no YAML is needed.
+
+Dropdowns support `select` and `input_select`; numeric controls use each `number` or `input_number` entity's own minimum, maximum, step, and units. Buttons support buttons, scripts, and scenes. Timers provide start, pause, resume, and cancel.
+
+Doorbell tiles combine a ring event or button sensor with an optional camera, motion sensor, and chime switch. Range tiles combine oven status with optional temperature, target temperature, cooking mode, power, remaining time, door, and burner entities. Controls are available when your Home Assistant integration exposes the corresponding entities. All controls respect Ask First and View Only settings.
+
+Frontend regression tests: `npm ci && npm test`.
+
 ## Icons in this fork
 
 Open an icon field in a tile, room, or status badge to choose from **Hemma**, **Home Assistant**, or **Custom**. Search Home Assistant's Material Design Icons and installed icon sets without editing YAML. Use **Upload icon** to add an SVG, PNG, JPEG, or WebP file; the uploaded icon is selected immediately and remains available in Custom on other devices and after restarts.

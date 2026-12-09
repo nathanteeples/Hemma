@@ -2262,7 +2262,7 @@ class HemmaNativePanel extends HTMLElement {
     });
     if (window.hemmaPopup && window.hemmaPopup._native && !this._core) delete window.hemmaPopup;
     const v = (String(((this.panel && this.panel.config && this.panel.config._panel_custom) || {}).module_url || "").split("v=")[1] || "");
-    for (const n of ["hemma-core.js", "hemma-i18n.js", "hemma-icons.js", "hemma-cards.js"]) {
+    for (const n of ["hemma-core.js", "hemma-i18n.js", "hemma-icons.js", "hemma-cards.js", "hemma-common-tiles.js"]) {
       const hit = (res || []).find((r) => r.url.indexOf(n) >= 0), src = hit ? hit.url : `/hemma_scripts/${n}${v ? "?v=" + v : ""}`;
       try { await import(src); } catch (e) { console.warn("Hemma native could not load", n, e); }
     }
@@ -2418,6 +2418,12 @@ class HemmaNativePanel extends HTMLElement {
       const cams = ((room.sensors || {}).cameras || []), R = this._roomSensors(room);
       const busy = R.motion.some((id) => id.indexOf("event.") === 0 ? Date.now() - this._eventAt(id) < 60000 : (this._hass.states[id] || {}).state === "on");
       return `<button type="button" class="t" data-e="__cameras" data-r="${this._layout.rooms.indexOf(room)}" data-n="${cams.length}"><span class="ic"><i style="--i:${this._icon("doorbell")}"></i></span><span class="tx"><b>${esc(T("cameras.title", "Cameras"))}</b><span>${busy ? esc(T("cameras.motion", "Motion")) : esc(T("cameras.no_alerts", "No Alerts"))}</span></span></button>`;
+    }
+    const common = (room.cards || []).find((c) => c.entity === t.entity && window.hemmaCommonTiles && window.hemmaCommonTiles.kinds.includes(this._kind(c)));
+    if (common) {
+      this._cards = this._cards || [];
+      const index = this._cards.push(common) - 1;
+      return this._cardHtml(common, index);
     }
     const st = this._hass.states[t.entity], s = this._state(t.entity), d = domainOf(t.entity);
     const name = t.name || (st && st.attributes.friendly_name) || t.entity;
@@ -5984,6 +5990,10 @@ class HemmaNativePanel extends HTMLElement {
   }
 
   _kind(c) {
+    for (const template of c.tpl || []) {
+      const kind = template === "hemma_doorbell_tile" ? "doorbell" : String(template).replace(/^hemma_/, "");
+      if (window.hemmaCommonTiles && window.hemmaCommonTiles.kinds.includes(kind)) return kind;
+    }
     const K = ["thermostat", "lock", "light", "cover", "battery", "network", "energy", "plex_recently_added", "updates", "cameras", "entity_actions", "vacuum", "plant", "air_purifier", "server"];
     for (const t of c.tpl) { const k = String(t).replace(/^hemma_/, ""); if (K.includes(k)) return k; }
     return "";
@@ -5993,7 +6003,8 @@ class HemmaNativePanel extends HTMLElement {
     const S = this._hass.states, st = S[c.entity], V = c.V || {}, k = this._kind(c), num = (id) => parseFloat((S[id] || {}).state);
     const fmt = (e) => { if (!e) return ""; if (e.state === "ok") return T("state.healthy", "Healthy"); try { return this._hass.formatEntityState(e) || e.state; } catch (x) { return e.state; } };
     const r = { on: this._state(c.entity).on, text: this._state(c.entity).text, icon: "", color: "", hide: false };
-    if (k === "lock") {
+    if (window.hemmaCommonTiles && window.hemmaCommonTiles.kinds.includes(k)) Object.assign(r, window.hemmaCommonTiles.state(this._hass, k, c.entity, V));
+    else if (k === "lock") {
       const m = V.door_sensors || {}, ids = [...new Set([].concat(V.locks || [], [c.entity]).filter(Boolean))];
       const open = [...new Set(ids.flatMap((id) => [].concat(m[id] || [])))].filter((x) => (S[x] || {}).state === "on").length;
       r.text = open ? (open > 1 ? T("locks.n_doors_open", "{n} Doors Open", { n: open }) : T("locks.door_open", "Door Open")) : fmt(st);
@@ -6140,6 +6151,7 @@ class HemmaNativePanel extends HTMLElement {
   }
 
   _iconTap(c, d, k) {
+    if (window.hemmaCommonTiles && window.hemmaCommonTiles.kinds.includes(k)) return false;
     const V = c.V || {}, H = this._hass, t = V.toggle_entity || c.entity, st = H.states[t], s = String((st && st.state) || "").toLowerCase();
     if (!st || s === "unavailable" || s === "unknown") return false;
     if (k === "lock" && domainOf(t) === "lock") { H.callService("lock", ["unlocked", "unlocking", "open", "opening"].includes(s) ? "lock" : "unlock", { entity_id: t }); return true; }
@@ -6156,6 +6168,10 @@ class HemmaNativePanel extends HTMLElement {
 
   _openCard(c) {
     const V = c.V || {}, k = this._kind(c), e = c.entity, nm = c.name || undefined;
+    if (window.hemmaCommonTiles && window.hemmaCommonTiles.kinds.includes(k)) {
+      this._openPanel(e, { ...V, type: "custom:hemma-common-panel", kind: k, entity: e, name: nm });
+      return;
+    }
     const map = {
       battery: { type: "custom:hemma-battery-panel", name: nm || T("battery.title", "Batteries"), batteries: Array.isArray(V.batteries) ? V.batteries : null, entity_filter: Array.isArray(V.entity_filter) ? V.entity_filter : null, pairs: V.battery_entities || {}, icons: V.device_icons || {}, names: V.device_names || {} },
       network: Object.assign({ type: "custom:hemma-network-panel", name: "", entity_download: V.entity_download || e, entity_upload: V.entity_upload || V.upload_sensor || null }, Object.fromEntries(["entity_ping", "entity_status", "entity_stat_1", "entity_stat_2", "entity_stat_3", "entity_stat_4", "action_1_entity", "action_1_label", "action_1_status", "action_1_confirm_helper", "action_1_done_helper", "action_2_entity", "action_2_label", "action_2_status", "action_2_confirm_helper", "action_2_done_helper"].map((x) => [x, V[x] || null])), { idle_threshold: V.idle_threshold, light_threshold: V.light_threshold, heavy_threshold: V.heavy_threshold }),
